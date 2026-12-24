@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "kicad": {
-      "command": "C:/Users/josel/.nvm/versions/node/v18.20.6/bin/node",
-      "args": ["C:/Users/josel/hobby_w/CircuitSynthProjects/KiCAD-MCP-Server/dist/index.js"],
+      "command": "${USERPROFILE}/.nvm/versions/node/v18.20.6/bin/node",
+      "args": ["${USERPROFILE}/hobby_w/CircuitSynthProjects/KiCAD-MCP-Server/dist/index.js"],
       "env": {
-        "KICAD_PROJECT_DIR": "C:/Users/josel/hobby_w/CircuitSynthProjects/AR-488-ESP32/AR488_ESP32",
+        "KICAD_PROJECT_DIR": "${USERPROFILE}/hobby_w/CircuitSynthProjects/AR-488-ESP32/AR488_ESP32",
         "KICAD_PYTHON": "C:/Program Files/KiCad/9.0/bin/python.exe"
       }
     },
@@ -12,15 +12,14 @@
       "command": "uv",
       "args": [
         "run",
-        "--project", "C:/Users/josel/hobby_w/CircuitSynthProjects/AR-488-ESP32",
+        "--project", "${USERPROFILE}/hobby_w/CircuitSynthProjects/AR-488-ESP32",
         "python", "-m", "mcp_server"
       ],
-      "cwd": "C:/Users/josel/hobby_w/CircuitSynthProjects/AR-488-ESP32/host_software",
       "env": {
-        "AR488_HOST": "192.168.11.235",
+        "AR488_HOST": "${AR488_HOST}",
         "AR488_ADDR": "1",
         "AR488_TIMEOUT_MS": "2000",
-        "PYTHONPATH": "C:/Users/josel/hobby_w/CircuitSynthProjects/AR-488-ESP32/host_software"
+        "PYTHONPATH": "${USERPROFILE}/hobby_w/CircuitSynthProjects/AR-488-ESP32/host_software"
       }
     }
   }

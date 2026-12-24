@@ -30,3 +30,6 @@ host_software/tektool/sessions/*
 host_software/tektool/backups/*
 !host_software/tektool/sessions/.gitkeep
 !host_software/tektool/backups/.gitkeep
+
+# Claude Code local settings
+.claude/settings.local.json
