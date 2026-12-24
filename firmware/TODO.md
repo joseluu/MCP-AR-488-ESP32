@@ -96,7 +96,13 @@ taille de pic réelle, format en cause (BMP/TIFF vs PCX), et si un streaming
 par chunks plus petits suffirait. Sert aussi d'entrée au budget mémoire du
 problème 1 (T4).
 
-## 3. Nom d'hôte DHCP explicite (à faire)
+## 3. Nom d'hôte DHCP explicite (fait en 0.5.4, 2026-12-24)
+
+Corrigé : la passerelle s'annonce sous le nom `ar488-gpib` (`AR488_HOSTNAME`
+dans `src/Version.h`, modifiable par `-DAR488_HOSTNAME=...`), affiché sur
+l'OLED et le port série. Vérifié sur la carte : bail DHCP et DNS local, le
+nouveau nom apparaissant environ une minute après le démarrage. Non faits :
+suffixe MAC pour plusieurs passerelles et mDNS. Analyse d'origine ci-dessous.
 
 ### Constat (2026-12-24)
 

@@ -84,6 +84,9 @@ static void waitForScope() {
 }
 
 static bool connectWiFi(uint32_t timeoutMs) {
+    // Must precede WiFi.mode(): the name is applied when the STA interface
+    // is created, and is what the DHCP request announces.
+    if (!WiFi.setHostname(AR488_HOSTNAME)) Serial.println("[wifi] setHostname failed");
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);
     WiFi.begin(ssid, password);
@@ -129,7 +132,9 @@ void setup() {
     }
     IPAddress ip = WiFi.localIP();
     Serial.printf("[wifi] connected: %s\n", ip.toString().c_str());
+    Serial.printf("[wifi] hostname: %s\n", WiFi.getHostname());
     g_display.log("IP %s", ip.toString().c_str());
+    g_display.log("%.21s", WiFi.getHostname());
 
     uint8_t startAddr = GpibWorker::loadPersistedAddr(SCOPE_ADDR_FALLBACK);
     Serial.printf("[gpib] default addr = %u (loaded from NVS)\n", startAddr);
