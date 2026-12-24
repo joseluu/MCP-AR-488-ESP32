@@ -72,7 +72,8 @@ screen's sample rate and the footer (`M ...`) can all describe the current
 knob setting instead of the record. Seen 2026-12-24 (Fit to Screen ON, Zoom
 ON): SCPI scale 200 us/div, screen "250kS/s" and "M 400us", but the record
 had been taken at 2 ms/div with 40 us/sample, so every on-screen time was
-10x too short.
+10x too short. Likely cause (inferred, not observed): the main timebase was
+changed after the acquisition.
 
 - Trust only the waveform preamble: `WFMPRE:CHn:XINCR?` (sample interval)
   and `WFMPRE:CHn:WFID?` (V/div, s/div and record length of the record).
@@ -80,8 +81,15 @@ had been taken at 2 ms/div with 40 us/sample, so every on-screen time was
   settings were changed after the capture: ignore all screen timings.
 - This mismatch is NOT the Fit to Screen effect: Fit to Screen changes the
   displayed scale, but SCPI scale / 50 should still equal XINCR.
-- Zoom also changes the footer: 200 us/div at 0.5X reads "M 400us", and
-  only part of the record is visible. Decode the full record, not the screen.
+- Zoom is NOT the cause and needs no reset before a capture (verified
+  2026-12-24): with `ZOOM:STATE ON`, changing the zoom only moves
+  `ZOOM:HORIZONTAL:SCALE?` (0.5 -> 0.2); `HORIZONTAL:MAIN:SCALE?`, WFID and
+  XINCR stay the same, and so does the decoded data.
+- Zoom does change the footer (2 ms/div at 0.5X reads "M 4.00ms") and only
+  part of the record may be visible. Decode the full record, not the screen.
+- The zoom factor is relative to 50 points/div, not to the full record:
+  points on screen = 500 / factor. For a 2500-point record, 0.2X shows all
+  of it and "0.5X" shows only 1000 points (a 2.5x magnification).
 - Cross-check against a duration known from the signal itself (bit time,
   protocol leader) before naming a protocol or a baud rate.
 
