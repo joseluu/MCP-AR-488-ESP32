@@ -35,15 +35,78 @@ Length menu literally reads "5000 points in 100divs", "15000 points in
 - To hit a target resolution, set the timebase: `s/div = 50 × dt_wanted`.
   E.g. 40 ns/sample (25 MS/s) → 2 µs/div. Record length then only extends
   the captured DURATION: 15000 pts × 40 ns = 600 µs.
-- The screen always shows 500 points (10 div × 50); the rest of the record
-  is off-screen (zoom or GPIB readout only). Don't judge a capture by the
-  screen — read the record.
+- With Fit to Screen OFF, the screen shows 500 points (10 div × 50); the
+  rest of the record is off-screen (zoom or GPIB readout only). Don't judge
+  a capture by the screen — read the record. (With Fit to Screen ON, see
+  below.)
 - Acquisition mode (SAMPLE vs HIRES) does NOT change this rate rule; both
   follow (s/div)/50 at these settings. Use SAMPLE for logic/UART decoding.
 - Always confirm the ACTUAL interval from the returned preamble (`XINCR`)
   or `time_s` — never assume it from the settings you sent.
 - `HORIZONTAL:TRIGGER:POSITION <pct>` positions the trigger within the FULL
   record (`PT_OFF` in the preamble), not within the screen.
+
+### Fit to Screen (`HORIZONTAL:FITTOSCREEN 1|0`) — check it first
+
+Query `HORIZONTAL:FITTOSCREEN?` before interpreting the screen. When ON, the
+whole record is compressed into the 10 visible divisions, so the screen
+label and the SCPI scale disagree (verified 2026-10-05):
+
+- `HORIZONTAL:MAIN:SCALE?` returns the ACQUISITION scale; the
+  `dt = (s/div)/50` rule still applies to that value (e.g. 100 ns ->
+  XINCR 2 ns).
+- The screen footer (`M ...`) shows the DISPLAYED scale =
+  record_length × dt / 10 (2500 pts × 2 ns / 10 = 500 ns/div), and the
+  screen shows the entire record instead of the first 500 points.
+- So with Fit to Screen ON, a screenshot spans record_length × dt, not
+  10 × (SCPI scale). Never derive timings from the footer label without
+  knowing this flag; use XINCR from the preamble.
+- Changing record length with Fit to Screen ON changes the displayed
+  time/div while the SCPI scale stays fixed.
+
+### Frozen capture: the current settings may not be the capture's
+
+The rule `dt = (s/div)/50` only holds if the timebase has not been changed
+since the acquisition. On a STOPPED record, `HORIZONTAL:MAIN:SCALE?`, the
+screen's sample rate and the footer (`M ...`) can all describe the current
+knob setting instead of the record. Seen 2026-12-24 (Fit to Screen ON, Zoom
+ON): SCPI scale 200 us/div, screen "250kS/s" and "M 400us", but the record
+had been taken at 2 ms/div with 40 us/sample, so every on-screen time was
+10x too short.
+
+- Trust only the waveform preamble: `WFMPRE:CHn:XINCR?` (sample interval)
+  and `WFMPRE:CHn:WFID?` (V/div, s/div and record length of the record).
+- Compare WFID's s/div with `HORIZONTAL:MAIN:SCALE?`. If they differ, the
+  settings were changed after the capture: ignore all screen timings.
+- This mismatch is NOT the Fit to Screen effect: Fit to Screen changes the
+  displayed scale, but SCPI scale / 50 should still equal XINCR.
+- Zoom also changes the footer: 200 us/div at 0.5X reads "M 400us", and
+  only part of the record is visible. Decode the full record, not the screen.
+- Cross-check against a duration known from the signal itself (bit time,
+  protocol leader) before naming a protocol or a baud rate.
+
+## Gotchas found in use (2026-10-05)
+
+- **Never call scope tools in parallel.** Concurrent calls interleave on the
+  single GPIB link: errors 410/420 (Query INTERRUPTED/UNTERMINATED), then
+  `get_screen` fails ("cannot identify image file") and acquisitions hang.
+  One call at a time; `get_errors` to drain afterwards.
+- **`get_waveform(width=2)` can return garbage**: flat traces equal to the
+  position offset, raw values 0..255 alternating (looks like bytes parsed
+  one per sample) while the scope reports `DATA:WIDTH 2`. `width=1` worked
+  on the same setup. Check that raw values span more than one byte before
+  trusting a width=2 capture; 8-bit is enough for logic signals.
+- **Unrecognized x10 probes**: `CHn:PROBE` is read-only (error 100) and
+  `CHn:PROBEFUNC:EXTATTEN` doesn't exist on v4.1e (error 113). Leave the
+  channel at x1, set scale/10 (0.2 V/div = 2 V/div real) and multiply
+  readings by 10. Recognized Tek x10 probes report a gain of 0.1.
+- **Logic signals that look centered on 0 V** (e.g. a 3.3 V clock reading
+  -1.2..+1.8 V) mean the probe ground clips aren't on the DUT ground: the
+  scope only sees capacitive coupling. Fix grounds before judging levels
+  or shapes.
+- Automatic FREQ/PERIOD give absurd values (e.g. 236 MHz on a 6 MHz clock)
+  when ringing/notches cross the mid level; `BANDWIDTH TWENTY` helps, but
+  analysing a width=1 capture is more reliable.
 
 ## Reading waveforms without destroying a frozen acquisition
 
@@ -66,6 +129,9 @@ Fallback / shell alternative (same plumbing, e.g. for scripted experiments):
 
 Avoid `raw_scpi("CURVE?")` for bulk reads: ASCII replies get truncated by
 the MCP transport on long records.
+
+Before converting samples to time, check that the timebase was not changed
+after the capture (see "Frozen capture" above): use `XINCR`, not the screen.
 
 ## Event-detection loops (waiting for a rare trigger)
 
